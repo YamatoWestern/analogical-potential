@@ -161,7 +161,10 @@ number_of_answer = 2 # {postive, negative}
 from itertools import combinations 
 import random
 
-from scipy.misc import comb
+try:
+    from scipy.special import comb  # scipy >= 1.0 (comb was removed from scipy.misc)
+except ImportError:
+    from scipy.misc import comb
 
 
 class LoadByPathAllAnalogyDataset(Dataset):

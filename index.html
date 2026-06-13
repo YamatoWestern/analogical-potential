@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analogical Potential — Learning from the Differences Between Differences</title>
+<style>
+  :root{
+    --bg:#0f1220; --panel:#171a2b; --panel2:#1e2238; --ink:#e8eaf2;
+    --muted:#a3a8c3; --accent:#7aa2ff; --accent2:#9d7bff; --line:#2a2f4a;
+    --code:#0b0e1a; --good:#5fd28a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:linear-gradient(180deg,#0c0f1c,#0f1220 40%);
+    color:var(--ink); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  header{
+    padding:64px 24px 40px; text-align:center;
+    background:radial-gradient(900px 360px at 50% -120px,rgba(122,162,255,.22),transparent);
+    border-bottom:1px solid var(--line);
+  }
+  header .kicker{letter-spacing:.18em; text-transform:uppercase; color:var(--accent2); font-size:.78rem; font-weight:600}
+  header h1{font-size:clamp(1.8rem,4vw,2.9rem); margin:.3em auto .2em; max-width:18ch; line-height:1.15}
+  header p.sub{color:var(--muted); max-width:60ch; margin:.4em auto 0}
+  header .author{margin-top:18px; font-size:.9rem; color:var(--muted)}
+  .wrap{max-width:980px; margin:0 auto; padding:0 24px}
+  nav.toc{
+    position:sticky; top:0; z-index:5; backdrop-filter:blur(8px);
+    background:rgba(15,18,32,.78); border-bottom:1px solid var(--line);
+    display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:12px 16px;
+  }
+  nav.toc a{color:var(--muted); font-size:.85rem; padding:4px 10px; border-radius:999px}
+  nav.toc a:hover{color:var(--ink); background:var(--panel2); text-decoration:none}
+  section{padding:46px 0; border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  h2{font-size:1.5rem; margin:0 0 .4em; display:flex; align-items:center; gap:.5rem}
+  h2 .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+  h3{font-size:1.08rem; margin:1.6em 0 .4em; color:#cdd3f5}
+  p{color:#d7dbef}
+  .lead{font-size:1.08rem; color:#e3e6f5}
+  .grid{display:grid; gap:16px}
+  .cards{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px}
+  .card h4{margin:0 0 .35em; font-size:1rem; color:#fff}
+  .card p{margin:0; color:var(--muted); font-size:.92rem}
+  .pill{display:inline-block; font-size:.72rem; letter-spacing:.04em; color:var(--accent);
+        border:1px solid var(--line); border-radius:999px; padding:2px 9px; margin-bottom:8px; background:var(--panel2)}
+  figure{margin:18px 0; text-align:center}
+  figure img{max-width:100%; background:#fff; border-radius:12px; padding:10px; border:1px solid var(--line)}
+  figcaption{color:var(--muted); font-size:.85rem; margin-top:8px}
+  pre{background:var(--code); border:1px solid var(--line); border-radius:12px; padding:16px; overflow:auto; font-size:.86rem}
+  code{font-family:"SF Mono",Menlo,Consolas,monospace}
+  p code,li code,td code{background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:1px 6px; font-size:.85em}
+  table{width:100%; border-collapse:collapse; margin:14px 0; font-size:.92rem}
+  th,td{text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:#fff; background:var(--panel2)}
+  tr:hover td{background:rgba(122,162,255,.05)}
+  .analogy{display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin:18px 0}
+  .quad{background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:14px 18px; text-align:center; min-width:130px}
+  .quad b{display:block; font-size:1.4rem; color:#fff}
+  .quad span{font-size:.8rem; color:var(--muted)}
+  .formula{background:var(--panel); border:1px dashed var(--accent2); border-radius:12px; padding:14px 18px; text-align:center; font-size:1.05rem; margin:16px 0; color:#fff}
+  .note{background:rgba(95,210,138,.08); border:1px solid rgba(95,210,138,.35); border-radius:10px; padding:12px 16px; font-size:.92rem}
+  .muted{color:var(--muted)}
+  ul.clean{padding-left:1.1em}
+  ul.clean li{margin:.3em 0}
+  footer{padding:34px 24px 60px; text-align:center; color:var(--muted); font-size:.86rem}
+  .ref{font-size:.9rem}
+  .ref li{margin:.5em 0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="kicker">Neural Analogical Reasoning · Research Project</div>
+  <h1>Analogical Potential: Learning from the Differences Between Differences</h1>
+  <p class="sub">A neural network that learns to recognise <em>analogies</em> between objects — and, as a side effect, learns embeddings that cleanly separate classes <strong>without ever seeing the class labels directly</strong>.</p>
+  <div class="author">Peerapan Laorchairangsi · Waseda University (Lepage Laboratory)</div>
+</header>
+
+<nav class="toc">
+  <a href="#idea">Big idea</a>
+  <a href="#analogy">What is an analogy</a>
+  <a href="#trick">The reframing trick</a>
+  <a href="#potential">Analogical potential</a>
+  <a href="#models">Models</a>
+  <a href="#data">Dataset</a>
+  <a href="#pipeline">Pipeline</a>
+  <a href="#run">How to run</a>
+  <a href="#refs">References</a>
+</nav>
+
+<div class="wrap">
+
+<section id="idea">
+  <h2><span class="dot"></span>The big idea</h2>
+  <p class="lead">Normally we teach a network to classify by showing it labelled examples (“this is a 3”). This project does something indirect: it teaches the network to judge <strong>analogies</strong> between four objects, and lets good class structure <em>emerge</em> from that task.</p>
+  <div class="grid cards">
+    <div class="card"><span class="pill">Problem</span><h4>Group &amp; distinguish classes</h4><p>Learn what makes objects of one class alike and objects of different classes different.</p></div>
+    <div class="card"><span class="pill">Approach</span><h4>Recognise analogies</h4><p>Decide whether a quadruple of objects forms a valid analogy “A is to B as C is to D”.</p></div>
+    <div class="card"><span class="pill">Payoff</span><h4>Label-free embeddings</h4><p>The learned embedding separates classes well and distributes objects evenly — without explicit class supervision.</p></div>
+  </div>
+  <figure>
+    <img src="images/analogy.png" alt="Illustration of an analogy between images" style="max-width:340px">
+    <figcaption>An analogy is a relation over four objects: A : B :: C : D.</figcaption>
+  </figure>
+</section>
+
+<section id="analogy">
+  <h2><span class="dot"></span>What is an analogy?</h2>
+  <p>An <strong>analogy</strong> is a 4-way relation: “<em>A is to B as C is to D</em>”, written <code>A : B :: C : D</code>. Whether it holds is decided by the objects’ class labels. For images that means, for example:</p>
+  <div class="analogy">
+    <div class="quad"><b>A</b><span>a “1”</span></div>
+    <div class="quad"><b>B</b><span>a “7”</span></div>
+    <div class="quad"><b>C</b><span>another “1”</span></div>
+    <div class="quad"><b>D</b><span>another “7”</span></div>
+  </div>
+  <p class="muted" style="text-align:center"><code>1 : 7 :: 1 : 7</code> &nbsp;is a <strong>positive</strong> analogy &nbsp;·&nbsp; <code>1 : 7 :: 1 : 3</code> &nbsp;is a <strong>negative</strong> one.</p>
+</section>
+
+<section id="trick">
+  <h2><span class="dot"></span>The reframing trick (why this is clever)</h2>
+  <p>Two facts about analogies are put to work:</p>
+  <ul class="clean">
+    <li><strong>Eight equivalent forms.</strong> One analogy can be rewritten 8 ways (by symmetry and exchange of the means), e.g. <code>A:B::C:D</code>, <code>C:D::A:B</code>, <code>B:A::D:C</code>, … — all equally valid.</li>
+    <li><strong>Any quadruple either is or isn’t an analogy.</strong> So from a small labelled set you can generate a <em>huge</em> number of positive and negative examples.</li>
+  </ul>
+  <div class="note">Crucially, <strong>the labels are “forgotten”</strong> inside an analogy. The task is no longer “which of 10 classes is this?” (multi-class) but “is this quadruple a valid analogy — yes or no?” (<strong>binary</strong> classification). That reframing is the heart of the method.</div>
+  <p>The 8 positive and 8 negative permutations live in <code>analogymodel/constant_var.py</code> and drive the data generator.</p>
+</section>
+
+<section id="potential">
+  <h2><span class="dot"></span>The “analogical potential”</h2>
+  <p>If each object is mapped to an embedding vector, a valid analogy <code>A:B::C:D</code> should satisfy a simple arithmetic relation in embedding space — the difference <em>A−B</em> should match the difference <em>C−D</em>. The model measures how far it is from holding:</p>
+  <div class="formula">potential(A,B,C,D) = | (A − B) − (C − D) |</div>
+  <p>This “difference between the differences” is the <strong>analogical potential</strong>. Feeding it into an otherwise simple network (instead of just concatenating the four embeddings) makes the analogy decision easy to learn — and pushes the embeddings into a well-structured space. In code this is the <code>l1_distance</code> family in <code>analogymodel/model_analogy.py</code> and the contrastive losses in <code>analogymodel/custom_loss.py</code>.</p>
+  <figure>
+    <img src="images/model_5.png" alt="Model with analogical potential layer" style="max-width:520px">
+    <figcaption>Embedding the four objects, then applying the analogical-potential layer before the decision.</figcaption>
+  </figure>
+</section>
+
+<section id="models">
+  <h2><span class="dot"></span>The model family</h2>
+  <p>One codebase, several architectures selected by command-line flags. Every model’s <code>forward(x1,x2,x3,x4)</code> returns <code>(decision, emb_A, emb_B, emb_C, emb_D)</code>.</p>
+  <table>
+    <tr><th>Flag</th><th>Class</th><th>Idea</th></tr>
+    <tr><td><em>(default)</em></td><td><code>AnalogyModel</code></td><td>Embed each object, concatenate, decide with an MLP → sigmoid.</td></tr>
+    <tr><td><code>--using-analogy-fn</code></td><td><code>AnalogyModel</code></td><td>Replace concat with the analogical potential |(A−B)−(C−D)|.</td></tr>
+    <tr><td><code>--using-shared-weight</code></td><td><code>AnalogyModel</code></td><td>The four embedding MLPs share weights (a Siamese tower).</td></tr>
+    <tr><td><code>--using-old-model</code></td><td><code>OldAnalogyModel</code></td><td>Hierarchical: combine pairs, then pairs-of-pairs, then decide.</td></tr>
+    <tr><td><code>--using-exchange-mean</code></td><td><code>OldAnalogyModelWithExchangeMean</code></td><td>Processes two pairings of the quadruple to exploit symmetry.</td></tr>
+    <tr><td><code>--using-contrastive-loss</code></td><td><code>AnalogyCustomModel</code></td><td>Siamese embeddings trained with a contrastive analogical-potential loss (10 variants via <code>--version</code>).</td></tr>
+  </table>
+  <div class="grid cards" style="margin-top:18px">
+    <figure class="card"><img src="images/model_2_em.png" alt="embedding model"><figcaption>Default: embeddings → decision</figcaption></figure>
+    <figure class="card"><img src="images/model_2_em_ws.png" alt="weight sharing"><figcaption>+ shared weights</figcaption></figure>
+    <figure class="card"><img src="images/model_3.png" alt="hierarchical model"><figcaption>Hierarchical (“old”) model</figcaption></figure>
+    <figure class="card"><img src="images/model_loss_fn.png" alt="contrastive loss"><figcaption>Contrastive-loss variant</figcaption></figure>
+  </div>
+</section>
+
+<section id="data">
+  <h2><span class="dot"></span>Generating the data</h2>
+  <p>The default objects are <strong>MNIST</strong> digits (the pipeline also supports Fashion-MNIST, CIFAR-10, and even plain text — see <code>3_text_training.ipynb</code>). You don’t enumerate every possible analogy (there are far too many). Instead:</p>
+  <ul class="clean">
+    <li>Keep an <strong>image pool</strong>: a fixed number of sample images per class.</li>
+    <li>For each training item, randomly pick objects from the pool and apply one of the 8 positive/negative permutations to build a quadruple on the fly.</li>
+    <li>Re-sample the pool every epoch (<code>reload()</code>), so the network keeps seeing fresh analogies.</li>
+  </ul>
+  <p class="muted">Implemented in <code>LoadByPathAllAnalogyDataset</code> (<code>analogymodel/custom_mnist_dataset.py</code>). Use <code>--fix-dataset</code> to train on pre-generated quadruple CSVs instead.</p>
+</section>
+
+<section id="pipeline">
+  <h2><span class="dot"></span>The end-to-end pipeline</h2>
+  <ol class="clean">
+    <li><strong>Train</strong> the analogy classifier (<code>train_model.py</code>) → saves the best model + loss/accuracy curves.</li>
+    <li><strong>Export embeddings</strong> for each object (<code>--export-embedding</code>) → <code>*-embedding.txt</code> / <code>*-label.txt</code>.</li>
+    <li><strong>Score</strong> the embeddings as a normal classifier via centroid-kNN / kNN / MLP (<code>evaluate_classification.py</code>) → precision, recall, F1.</li>
+    <li><strong>Visualise</strong> the embedding space with PCA &amp; t-SNE (<code>evaluate_embedding.py</code>).</li>
+  </ol>
+  <div class="note">The headline result: an embedding trained <em>only</em> to tell analogies apart still separates the 10 digit classes cleanly — evidence that analogical potential is a useful, label-light learning signal.</div>
+</section>
+
+<section id="run">
+  <h2><span class="dot"></span>How to run</h2>
+<pre><code># 1. set up the environment + required output dirs
+./create_venv.sh            # ./create_venv_jetson.sh on Jetson Nano
+
+# 2. train (writes model/, log/, result/)
+python3 train_model.py --custom-name myrun \
+    --train-file dataset/mnist-train-3000.csv \
+    --test-file dataset/mnist-test.csv \
+    --dev-file  dataset/mnist-dev.csv \
+    --using-analogy-fn          # use the analogical-potential layer
+
+# 3. export embeddings, then score &amp; visualise them
+python3 train_model.py --custom-name myrun --export-embedding ...
+python3 evaluate_classification.py --input mnist      # precision / recall / F1
+python3 evaluate_embedding.py     --input mnist-test  # PCA + t-SNE figures
+</code></pre>
+  <p class="muted"><code>python3 train_model.py --help</code> lists every flag (all defined in <code>init_parser</code>, <code>analogymodel/custom_function.py</code>). Note: the scripts expect the output dirs <code>log/ model/ result/ output/ answer/ embedding/</code> to already exist — <code>create_venv.sh</code> makes them.</p>
+</section>
+
+<section id="refs">
+  <h2><span class="dot"></span>Background &amp; references</h2>
+  <p class="muted">This project is research by Peerapan Laorchairangsi in the Lepage Laboratory at Waseda University. The specific write-up appears to be a university thesis and is not publicly indexed; the work builds on the following foundational and closely related publications on analogy and neural analogical reasoning:</p>
+  <ul class="ref">
+    <li>Yves Lepage. <em>Analogies Between Binary Images: Application to Chinese Characters.</em> In <em>Computational Approaches to Analogical Reasoning: Current Trends</em>, Springer, 2014. DOI: <a href="https://doi.org/10.1007/978-3-642-54516-0_2">10.1007/978-3-642-54516-0_2</a></li>
+    <li>Felix Hill et al. <em>Learning to Make Analogies by Contrasting Abstract Relational Structure.</em> ICLR 2019. <a href="https://arxiv.org/abs/1902.00120">arXiv:1902.00120</a></li>
+    <li>Safa Alsaidi et al. <em>A Neural Approach for Detecting Morphological Analogies.</em> 2021. <a href="https://arxiv.org/abs/2108.03945">arXiv:2108.03945</a></li>
+    <li>Lepage Laboratory researcher page (Waseda University): <a href="https://w-rdb.waseda.jp/html/100001079_en.html">profile &amp; publications</a></li>
+    <li>Project author’s GitHub: <a href="https://github.com/YamatoWestern">github.com/YamatoWestern</a></li>
+  </ul>
+  <p class="muted ref">If you have the exact thesis title or a DOI, drop it in and this list can be made precise — I was unable to retrieve a public, indexed record of the specific paper.</p>
+</section>
+
+</div>
+
+<footer>
+  Built as a project explainer for <strong>analogical-potential</strong>. Figures © the original author (<code>images/</code>).
+</footer>
+
+</body>
+</html>
