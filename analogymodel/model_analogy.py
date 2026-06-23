@@ -74,7 +74,8 @@ def l2_distance(layer1):
     return torch.pow(torch.abs((layer1[0] - layer1[1]) - (layer1[2] - layer1[3])), 2)
 
 def l1_and_l2_distance(layer1):
-    return torch.pow(torch.abs((layer1[0] - layer1[1]) - (layer1[2] - layer1[3]), 2)) + torch.abs((layer1[0] - layer1[1]) - (layer1[2] - layer1[3]))
+    diff = (layer1[0] - layer1[1]) - (layer1[2] - layer1[3])
+    return torch.pow(torch.abs(diff), 2) + torch.abs(diff)
 
 def l1_and_min_distance(layer1):
     return torch.abs((layer1[0] - layer1[1]) - (layer1[2] - layer1[3])) + torch.min(torch.abs(layer1[0]-layer1[1]), torch.abs(layer1[0]-layer1[2]))
@@ -103,13 +104,15 @@ class AnalogyModel(nn.Module):
         decision_layers=[], 
         using_analogy_fn=False,
         using_shared_weight=False,
-        act='relu'
+        act='relu',
+        function='L1'
     ):
         super(AnalogyModel, self).__init__()
         self.layer = size
         self.input_layers = input_layers
         self.decision_layers = decision_layers
         self.act = act
+        self.function = function
         self.using_analogy_fn = using_analogy_fn
         self.using_shared_weight = using_shared_weight
         temp_input_nn = self.layer
@@ -128,7 +131,9 @@ class AnalogyModel(nn.Module):
                 temp_input_nn = self.input_layers[-1]
 
         if self.using_analogy_fn:
-            self.func = l1_distance
+            self.func = get_function(self.function)
+            if self.func is None:
+                self.func = l1_distance
             if len(self.decision_layers) > 0:
                 self.fl = create_layers_from_arr(temp_input_nn, self.decision_layers, self.act)
                 temp_input_nn = self.decision_layers[-1]
@@ -176,7 +181,7 @@ class OldAnalogyModel(nn.Module):
         act='relu',
     ):
         super(OldAnalogyModel, self).__init__()
-        self.layer = size,
+        self.layer = size
         self.input_layers = input_layers
         self.first_layers = first_layers
         self.second_layers = second_layers

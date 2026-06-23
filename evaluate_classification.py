@@ -49,7 +49,7 @@ def no_bootstrap(pred, label, output_mode):
     f1 = 2 * (pre * rec) / (pre + rec)
     acc_str = '%.4f' % (acc)
     pre_str = '%.4f' % (pre)
-    rec_str = '%.4f' % (acc)
+    rec_str = '%.4f' % (rec)
     f1_str = '%.4f' % (f1)
     # format for latex table
     if output_mode == 1:

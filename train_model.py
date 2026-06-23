@@ -7,6 +7,7 @@ __description__ = 'Run this script for train/test the model'
 
 import argparse
 import logging
+import random
 
 import torch
 import torch.nn as nn
@@ -25,9 +26,7 @@ from analogymodel.custom_loss import *
 from analogymodel.model_analogy import *
 from analogymodel.custom_ploter import plot_sample, plot_graph, plot_embedding
 # For plot 3D graph
-from mpl_toolkits.mplot3d import Axes3D 
-# debug
-from torch import autograd
+from mpl_toolkits.mplot3d import Axes3D
 
 
 def create_sample_results(args, model, device, data_loader):
@@ -72,39 +71,38 @@ def train(args, model, device, train_loader, optimizer, epoch, is_display):
     model.train()
     total_loss = 0
     for batch_idx, (imgs, labels, gt) in enumerate(train_loader):
-        with autograd.detect_anomaly():
-            if args.using_contrastive_loss:
-                target = gt.type(torch.FloatTensor).view(gt.shape[0], 1)
-                target = target.view(-1)
-                imgs[0], imgs[1], imgs[2], imgs[3], target = imgs[0].to(device), imgs[1].to(device), imgs[2].to(device), imgs[3].to(device), target.to(device)
-                optimizer.zero_grad()
-                _, A, B, C, D = model(imgs[0], imgs[1], imgs[2], imgs[3])
-                embs = [A, B, C, D]
-                loss = criteria(embs, target)
-                total_loss += loss.item()
-                sum_loss = loss
-                if sub_criteria != None:
-                    sub_loss = sub_criteria(embs, target)
-                    total_loss += sub_loss.item()
-                    sum_loss += sub_loss
-                if sub_criteria_2 != None:
-                    sub_loss = sub_criteria_2(embs, target)
-                    total_loss += sub_loss.item()
-                    sum_loss += sub_loss
-            else:
-                target = gt.type(torch.FloatTensor).view(gt.shape[0], 1)
-                imgs[0], imgs[1], imgs[2], imgs[3], target = imgs[0].to(device), imgs[1].to(device), imgs[2].to(device), imgs[3].to(device), target.to(device)
-                optimizer.zero_grad()
-                output, emb_a, emb_b, emb_c, emb_d = model(imgs[0], imgs[1], imgs[2], imgs[3])
-                loss = criteria(output, target)
-                total_loss += loss.item()
-                sum_loss = loss
-            sum_loss.backward()
-            optimizer.step()
-            if batch_idx % args.log_interval == 0:
-                logging.info('[Epoch {}/{}] [Batch {}/{}] [loss: {:.6f}]'.format(
-                    epoch, args.epoch, batch_idx, len(train_loader), sum_loss.item()
-                    ))
+        if args.using_contrastive_loss:
+            target = gt.type(torch.FloatTensor).view(gt.shape[0], 1)
+            target = target.view(-1)
+            imgs[0], imgs[1], imgs[2], imgs[3], target = imgs[0].to(device), imgs[1].to(device), imgs[2].to(device), imgs[3].to(device), target.to(device)
+            optimizer.zero_grad()
+            _, A, B, C, D = model(imgs[0], imgs[1], imgs[2], imgs[3])
+            embs = [A, B, C, D]
+            loss = criteria(embs, target)
+            total_loss += loss.item()
+            sum_loss = loss
+            if sub_criteria != None:
+                sub_loss = sub_criteria(embs, target)
+                total_loss += sub_loss.item()
+                sum_loss += sub_loss
+            if sub_criteria_2 != None:
+                sub_loss = sub_criteria_2(embs, target)
+                total_loss += sub_loss.item()
+                sum_loss += sub_loss
+        else:
+            target = gt.type(torch.FloatTensor).view(gt.shape[0], 1)
+            imgs[0], imgs[1], imgs[2], imgs[3], target = imgs[0].to(device), imgs[1].to(device), imgs[2].to(device), imgs[3].to(device), target.to(device)
+            optimizer.zero_grad()
+            output, emb_a, emb_b, emb_c, emb_d = model(imgs[0], imgs[1], imgs[2], imgs[3])
+            loss = criteria(output, target)
+            total_loss += loss.item()
+            sum_loss = loss
+        sum_loss.backward()
+        optimizer.step()
+        if batch_idx % args.log_interval == 0:
+            logging.info('[Epoch {}/{}] [Batch {}/{}] [loss: {:.6f}]'.format(
+                epoch, args.epoch, batch_idx, len(train_loader), sum_loss.item()
+                ))
     total_loss /= len(train_loader)
     logging.info('[Epoch {}/{}] [loss: {:.6f}]'.format(epoch, args.epoch, total_loss))
     return total_loss
@@ -126,13 +124,13 @@ def test(args, model, device, test_loader, is_display, validate=True, save_outpu
                 _, A, B, C, D = model(imgs[0], imgs[1], imgs[2], imgs[3])
                 embs = [A, B, C, D]
                 loss = criteria(embs, target)
-                total_loss += loss
+                total_loss += loss.item()
                 if sub_criteria != None:
                     sub_loss = sub_criteria(embs, target)
-                    total_loss += sub_loss
+                    total_loss += sub_loss.item()
                 if sub_criteria_2 != None:
                     sub_loss = sub_criteria_2(embs, target)
-                    total_loss += sub_loss
+                    total_loss += sub_loss.item()
                 output = torch.clamp(torch.sum(arithmetic_analogy_function(embs), dim=1)/4, min=0.0, max=1.0)
             else:
                 target = gt.type(torch.FloatTensor).view(gt.shape[0], 1)
@@ -166,7 +164,11 @@ if __name__ == '__main__':
 
     # init log, seed and cuda usage
     init_log(args.custom_name)
+    # seed every RNG used by the pipeline so --seed is actually reproducible:
+    # torch (model init), Python random (quadruple sampling), numpy (misc helpers)
     torch.manual_seed(args.seed)
+    random.seed(args.seed)
+    np.random.seed(args.seed)
     use_cuda = not args.no_cuda and torch.cuda.is_available()
     device = torch.device("cuda" if use_cuda else "cpu")
 
@@ -265,7 +267,8 @@ if __name__ == '__main__':
             decision_layers=decision_layers,
             act=args.act,
             using_analogy_fn=args.using_analogy_fn,
-            using_shared_weight=args.using_shared_weight
+            using_shared_weight=args.using_shared_weight,
+            function=args.function
             )
     
     # you can enable multiple GPU here
@@ -283,43 +286,45 @@ if __name__ == '__main__':
     if args.opt == 'SGD':
         optimizer = optim.SGD(model.parameters(), lr=args.lr, momentum=args.momentum, weight_decay=args.weight_decay)
     elif args.opt == 'Adam':
-        optimizer = optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+        optimizer = optim.Adam(model.parameters(), lr=args.lr, betas=(args.b1, args.b2), weight_decay=args.weight_decay)
+    else:
+        raise ValueError("Unknown optimizer '%s' (expected 'SGD' or 'Adam')" % args.opt)
 
     # for contrastive loss you can have multi-task learning you can modify it here
     if args.using_contrastive_loss :
-        criteria = AnalogyPotentialLoss()
+        criteria = AnalogyPotentialLoss(margin=args.margin)
         sub_criteria = None
         sub_criteria_2 = None
 
         if args.version == 1 :
-            criteria = AnalogyPotentialLoss()
+            criteria = AnalogyPotentialLoss(margin=args.margin)
         elif args.version == 2:
-            criteria = AnalogyPotentialLoss_v2()
+            criteria = AnalogyPotentialLoss_v2(margin=args.margin)
         elif args.version == 3:
-            criteria = AnalogyPotentialLoss()
-            sub_criteria = AnalogyRatioLoss_v3()
+            criteria = AnalogyPotentialLoss(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v3(margin=args.margin)
         elif args.version == 4:
-            criteria = AnalogyPotentialLoss_v2()
-            sub_criteria = AnalogyRatioLoss_v3()
+            criteria = AnalogyPotentialLoss_v2(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v3(margin=args.margin)
         elif args.version == 5:
-            criteria = AnalogyPotentialLoss()
-            sub_criteria = AnalogyRatioLoss_v4()
+            criteria = AnalogyPotentialLoss(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v4(margin=args.margin)
         elif args.version == 6:
-            criteria = AnalogyPotentialLoss_v2()
-            sub_criteria = AnalogyRatioLoss_v4()
+            criteria = AnalogyPotentialLoss_v2(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v4(margin=args.margin)
         elif args.version == 7:
-            criteria = AnalogyPotentialLoss()
-            sub_criteria = AnalogyRatioLoss_v3()
+            criteria = AnalogyPotentialLoss(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v3(margin=args.margin)
             sub_criteria_2 = AnalogyDistanceLoss()
         elif args.version == 8:
-            criteria = AnalogyPotentialLoss_v2()
-            sub_criteria = AnalogyRatioLoss_v3()
+            criteria = AnalogyPotentialLoss_v2(margin=args.margin)
+            sub_criteria = AnalogyRatioLoss_v3(margin=args.margin)
             sub_criteria_2 = AnalogyDistanceLoss()
         elif args.version == 9:
-            criteria = AnalogyPotentialLoss()
+            criteria = AnalogyPotentialLoss(margin=args.margin)
             sub_criteria = AnalogyDistanceLoss()
         elif args.version == 10:
-            criteria = AnalogyPotentialLoss_v2()
+            criteria = AnalogyPotentialLoss_v2(margin=args.margin)
             sub_criteria = AnalogyDistanceLoss()
     else:
         # loss function like BCE, MSE
@@ -343,6 +348,9 @@ if __name__ == '__main__':
         axis_dev = []
         test_loss = []
         test_accuracies = []
+        # defaults so the final [RESULT] log / report never crash if no dev epoch
+        # ever ran or improved (e.g. args.epoch < args.dev_epoch)
+        test_loss_data, test_acc_data = float('nan'), 0.0
         min_data = 100
         stop_counter = 0
         for epoch in range(1, args.epoch + 1):

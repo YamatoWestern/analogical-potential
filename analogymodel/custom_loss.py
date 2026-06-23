@@ -141,10 +141,10 @@ def function_analogy_ratio_loss_v4(inputs, target, reduction='mean', fn=absolute
     BA_BD = torch.sum(torch.abs(BA - BD), dim=1)
     CA_CD = torch.sum(torch.abs(CA - CD), dim=1)
     DB_DC = torch.sum(torch.abs(DB - DC), dim=1)
-    AB_AC = ((target) * AB_AC) + (1-target * torch.clamp(margin - AB_AC, min=0.0))
-    BA_BD = ((target) * BA_BD) + (1-target * torch.clamp(margin - BA_BD, min=0.0))
-    CA_CD = ((target) * CA_CD) + (1-target * torch.clamp(margin - CA_CD, min=0.0))
-    DB_DC = ((target) * DB_DC) + (1-target * torch.clamp(margin - DB_DC, min=0.0))
+    AB_AC = ((target) * AB_AC) + ((1-target) * torch.clamp(margin - AB_AC, min=0.0))
+    BA_BD = ((target) * BA_BD) + ((1-target) * torch.clamp(margin - BA_BD, min=0.0))
+    CA_CD = ((target) * CA_CD) + ((1-target) * torch.clamp(margin - CA_CD, min=0.0))
+    DB_DC = ((target) * DB_DC) + ((1-target) * torch.clamp(margin - DB_DC, min=0.0))
     AB_AC = torch.clamp(AB_AC/margin, max=1)
     BA_BD = torch.clamp(BA_BD/margin, max=1)
     CA_CD = torch.clamp(CA_CD/margin, max=1)
@@ -210,22 +210,24 @@ class AnalogyDistanceLoss(torch.nn.Module):
 #         return function_analogy_ratio_loss_v2(inputs, target, reduction=self.reduction, factor=self.factor)
 
 class AnalogyRatioLoss_v3(torch.nn.Module):
-    def __init__(self, reduction='mean'):
+    def __init__(self, reduction='mean', margin=2.0):
         super(AnalogyRatioLoss_v3, self).__init__()
         self.reduction = reduction
+        self.margin = margin
         self.eps = 1e-9
         self.factor = 0.25
 
     def forward(self, inputs, target, size_average=True):
-        return function_analogy_ratio_loss_v3(inputs, target, reduction=self.reduction, factor=self.factor)
+        return function_analogy_ratio_loss_v3(inputs, target, reduction=self.reduction, margin=self.margin, factor=self.factor)
 
 class AnalogyRatioLoss_v4(torch.nn.Module):
-    def __init__(self, reduction='mean'):
+    def __init__(self, reduction='mean', margin=2.0):
         super(AnalogyRatioLoss_v4, self).__init__()
         self.reduction = reduction
+        self.margin = margin
         self.eps = 1e-9
         self.factor = 0.25
 
     def forward(self, inputs, target, size_average=True):
-        return function_analogy_ratio_loss_v4(inputs, target, reduction=self.reduction, factor=self.factor)
+        return function_analogy_ratio_loss_v4(inputs, target, reduction=self.reduction, margin=self.margin, factor=self.factor)
 
